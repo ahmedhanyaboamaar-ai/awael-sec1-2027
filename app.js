@@ -5,7 +5,6 @@
   if (!DATA) return;
 
   const ARABIC_OPTS = ['أ', 'ب', 'جـ', 'د', 'هـ'];
-  const IMG_BASE = './images/';
 
   const storage = {
     get(key, fallback) {
@@ -40,13 +39,16 @@
   };
 
   let currentFilter = 'all';
+  let currentCardFilter = 'all';
   let currentSection = 'subjects';
   let selectedId = DATA.subjects[0].id;
   let activeTab = 'exam';
+  let activeCardIndex = 0;
   let quizAnswers = storage.get('sec1_quiz', {});
   let masteredTraps = storage.get('sec1_traps', {});
   let resetArmed = false;
   let resetTimer = null;
+  let toastTimer = null;
 
   const themeBtn = document.getElementById('themeBtn');
   function applyTheme(mode) {
@@ -63,7 +65,10 @@
     storage.setStr('sec1_theme', next);
   });
 
-  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  document.getElementById('printBtn').addEventListener('click', () => {
+    document.body.classList.remove('printing-single-card');
+    window.print();
+  });
 
   function esc(t) {
     return String(t).replace(/[&<>"']/g, c => ({
@@ -75,8 +80,21 @@
     }[c]));
   }
 
-  function imgUrl(filename) {
-    return IMG_BASE + encodeURIComponent(filename);
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function getAllCards() {
+    return [DATA.overview, ...DATA.subjects];
+  }
+
+  function getCardById(id) {
+    return getAllCards().find(item => item.id === id) || DATA.overview;
   }
 
   function showSection(name, updateHash = true) {
@@ -89,7 +107,7 @@
     if (name === 'gallery') renderGallery();
     if (name === 'overview') renderOverview();
     if (updateHash) {
-      const targetHash = name === 'subjects' ? `#${selectedId}` : `#${name}`;
+      const targetHash = name === 'subjects' ? `#${selectedId}` : (name === 'gallery' ? '#cards' : `#${name}`);
       if (location.hash !== targetHash) history.replaceState(null, '', targetHash);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -232,24 +250,23 @@
         return `<div class="quiz-card"><span class="q-type">${esc(q.type)} · <span class="ltr-num">${essayIdx} / ${essayTotal}</span></span><div class="q-title">${esc(q.q)}</div><details><summary class="btn" style="display:inline-flex; margin-top:4px;">عرض نموذج الإجابة</summary><div class="exp-box">${esc(q.answer)}</div></details></div>`;
       }).join('');
     } else if (activeTab === 'poster') {
-      const src = imgUrl(s.filename);
-      const label = `${s.code} · ${s.title}`;
       body = `
-        <div class="poster-preview">
-          <p class="poster-hint">اضغط على الصورة للتكبير الكامل أو اضغط زر التحميل لحفظها.</p>
-          <img src="${src}" alt="بوستر ملخص ${esc(s.title)}" loading="lazy" decoding="async" data-lightbox="${esc(src)}" data-title="${esc(label)}" data-file="${esc(s.filename)}" />
+        <div class="poster-toolbar">
+          <p class="poster-hint">بطاقة ملخص HTML واضحة تدعم الوضع الداكن والتكبير والنسخ والطباعة كـ PDF.</p>
           <div class="poster-actions">
-            <button type="button" class="btn" data-lightbox="${esc(src)}" data-title="${esc(label)}" data-file="${esc(s.filename)}">تكبير الصورة ↗</button>
-            <a class="btn btn-primary" href="${src}" download="${esc(s.filename)}">تحميل صورة الملخص</a>
+            <button type="button" class="btn" data-open-card="${esc(s.id)}">عرض بملء الشاشة ↗</button>
+            <button type="button" class="btn" data-copy-card="${esc(s.id)}">نسخ الملخص</button>
+            <button type="button" class="btn btn-primary" data-print-card="${esc(s.id)}">طباعة / PDF</button>
           </div>
-        </div>`;
+        </div>
+        ${buildPosterCardHTML(s)}`;
     }
 
     document.getElementById('detailMount').innerHTML = `
       <article class="detail-panel">
         <div class="detail-head" style="background:${esc(s.color)}">
           <div>
-            <div class="detail-head-meta">${esc(s.badge)} · صورة رقم ${esc(s.code)}</div>
+            <div class="detail-head-meta">${esc(s.badge)} · بطاقة رقم ${esc(s.code)}</div>
             <h2>${esc(s.title)}</h2>
             <p>${esc(s.subtitle)}</p>
           </div>
@@ -259,23 +276,270 @@
           <button type="button" role="tab" aria-selected="${activeTab === 'summary'}" class="tab-btn ${activeTab === 'summary' ? 'active' : ''}" data-tab="summary">📚 الملخص الدقيق</button>
           <button type="button" role="tab" aria-selected="${activeTab === 'traps'}" class="tab-btn ${activeTab === 'traps' ? 'active' : ''}" data-tab="traps">⚡ لخبطة الامتحان (${s.traps.length})</button>
           <button type="button" role="tab" aria-selected="${activeTab === 'quiz'}" class="tab-btn ${activeTab === 'quiz' ? 'active' : ''}" data-tab="quiz">🎯 اختبر نفسك (${s.questions.filter(x => x.options).length} كويز · ${s.questions.filter(x => !x.options).length} مقالي)</button>
-          <button type="button" role="tab" aria-selected="${activeTab === 'poster'}" class="tab-btn ${activeTab === 'poster' ? 'active' : ''}" data-tab="poster">🖼️ صورة الملخص</button>
+          <button type="button" role="tab" aria-selected="${activeTab === 'poster'}" class="tab-btn ${activeTab === 'poster' ? 'active' : ''}" data-tab="poster">🗂️ بطاقة الملخص</button>
         </div>
-        <div class="detail-body">${body}</div>
+        <div class="detail-body" role="tabpanel">${body}</div>
       </article>`;
+  }
+
+  function fmtMetric(text) {
+    return esc(text)
+      .replace(/(\d+%)/g, '<span class="ltr-num">$1</span>')
+      .replace(/\(([^)]+)\)/g, '<span class="bidi-paren">($1)</span>');
+  }
+
+  function buildPosterCardHTML(item) {
+    const allCards = getAllCards();
+    const cardNumber = allCards.findIndex(c => c.id === item.id) + 1;
+    const totalCards = allCards.length;
+    const styleVars = `--card-bg:${esc(item.color || '#0F4C5C')}; --card-accent:${esc(item.accent || '#C86D2D')};`;
+
+    if (item.category === 'overview') {
+      const spec = item.exam_spec;
+      return `
+        <article class="poster-card" style="${styleVars}">
+          <div class="poster-card-head">
+            <div class="poster-card-head-main">
+              <div class="poster-card-kicker">
+                <span class="poster-pill highlight">${esc(item.badge)}</span>
+                <span class="poster-pill">الصف الأول الثانوي · الترم الأول 2026 / 2027</span>
+              </div>
+              <h3>${esc(item.title)}</h3>
+              <p>${esc(item.subtitle)}</p>
+            </div>
+            <div class="poster-card-num" aria-hidden="true">
+              <strong>${esc(item.code)}</strong>
+              <small>الخريطة</small>
+            </div>
+          </div>
+
+          <div class="poster-card-body">
+            <div class="poster-block">
+              <h4 class="poster-block-title"><span class="dot"></span>نظرة سريعة على نظام التقييم والامتحانات</h4>
+              <div class="poster-metrics-row">
+                <div class="poster-metric-box"><small>المجموع الكلي</small><strong>${fmtMetric(spec.total_marks)}</strong></div>
+                <div class="poster-metric-box"><small>توزيع التقييم</small><strong>${fmtMetric(spec.split)}</strong></div>
+                <div class="poster-metric-box"><small>شكل الورقة</small><strong>${fmtMetric(spec.paper_split)}</strong></div>
+                <div class="poster-metric-box"><small>زمن اللجان</small><strong>${fmtMetric(spec.duration)}</strong></div>
+              </div>
+              <div class="poster-sec-grid">
+                ${spec.highlights.map((h, i) => `
+                  <div class="poster-lesson-box">
+                    <h4>ملاحظة ${i + 1}</h4>
+                    <p>${esc(h)}</p>
+                  </div>`).join('')}
+              </div>
+            </div>
+
+            <div class="poster-block">
+              <h4 class="poster-block-title"><span class="dot"></span>المواد الأساسية المضافة للمجموع (6 مواد — 600 درجة)</h4>
+              <div class="table-wrap" style="margin-bottom:0;">
+                <table class="clean">
+                  <thead><tr><th>المادة</th><th>الدرجة</th><th>ملخص المحتوى المقرر</th></tr></thead>
+                  <tbody>
+                    ${item.graded_subjects.map(g => `<tr><td><strong>${esc(g.name)}</strong></td><td>${esc(g.marks)}</td><td>${esc(g.units)}</td></tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="poster-block">
+              <h4 class="poster-block-title"><span class="dot"></span>المواد غير المضافة للمجموع (نجاح ورسوب)</h4>
+              <div class="table-wrap" style="margin-bottom:0;">
+                <table class="clean">
+                  <thead><tr><th>المادة</th><th>الحالة</th><th>أهم الوحدات والمحتوى</th></tr></thead>
+                  <tbody>
+                    ${item.ungraded_subjects.map(u => `<tr><td><strong>${esc(u.name)}</strong></td><td>${esc(u.status)}</td><td>${esc(u.units)}</td></tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="poster-block poster-traps-block">
+              <h4 class="poster-block-title"><span class="dot"></span>قواعد ذهبية لتقفيل الامتحان وتجنّب اللخبطة</h4>
+              <div class="poster-traps-grid">
+                ${item.golden_tips.map((t, i) => `
+                  <div class="poster-trap-item">
+                    <strong>قاعدة ذهبية #${i + 1}</strong>
+                    <p>${esc(t)}</p>
+                  </div>`).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="poster-card-foot">
+            <span>أوائل أولى ثانوي الشامل · 2026 / 2027</span>
+            <span>بطاقة رقم <span class="ltr-num">${cardNumber} / ${totalCards}</span> · خريطة الامتحانات</span>
+          </div>
+        </article>`;
+    }
+
+    const spec = item.exam_spec;
+    const mcqs = item.questions.filter(q => q.options).slice(0, 2);
+    const essays = item.questions.filter(q => !q.options).slice(0, 1);
+    const sampleQs = [...mcqs, ...essays];
+    const totalMcq = item.questions.filter(q => q.options).length;
+    const totalEssay = item.questions.length - totalMcq;
+
+    return `
+      <article class="poster-card" style="${styleVars}">
+        <div class="poster-card-head">
+          <div class="poster-card-head-main">
+            <div class="poster-card-kicker">
+              <span class="poster-pill highlight">${esc(item.badge)}</span>
+              <span class="poster-pill">الصف الأول الثانوي · الترم الأول 2026 / 2027</span>
+            </div>
+            <h3>${esc(item.title)}</h3>
+            <p>${esc(item.subtitle)}</p>
+          </div>
+          <div class="poster-card-num" aria-hidden="true">
+            <strong>${esc(item.code)}</strong>
+            <small>${item.category === 'graded' ? 'مضافة' : 'غير مضافة'}</small>
+          </div>
+        </div>
+
+        <div class="poster-card-body">
+          <div class="poster-block">
+            <h4 class="poster-block-title"><span class="dot"></span>هيجي الامتحان إزاي؟ (مواصفات الورقة الامتحانية)</h4>
+            <div class="poster-metrics-row">
+              <div class="poster-metric-box"><small>الدرجة / الحالة</small><strong>${fmtMetric(spec.paper_marks)}</strong></div>
+              <div class="poster-metric-box"><small>زمن الامتحان</small><strong>${fmtMetric(spec.duration)}</strong></div>
+              <div class="poster-metric-box"><small>الموضوعي (اختر)</small><strong>${fmtMetric(spec.mcq)}</strong></div>
+              <div class="poster-metric-box"><small>المقالي</small><strong>${fmtMetric(spec.essay)}</strong></div>
+            </div>
+            <div class="poster-how"><strong>مفتاح الورقة:</strong> ${esc(spec.how_it_comes)}</div>
+          </div>
+
+          ${item.sections.map(sec => `
+            <div class="poster-block">
+              <h4 class="poster-block-title"><span class="dot"></span>${esc(sec.heading)}</h4>
+              <div class="poster-sec-grid">
+                ${sec.items.map(([h, b]) => `
+                  <div class="poster-lesson-box">
+                    <h4>${esc(h)}</h4>
+                    <p>${esc(b)}</p>
+                  </div>`).join('')}
+              </div>
+            </div>`).join('')}
+
+          <div class="poster-block poster-traps-block">
+            <h4 class="poster-block-title"><span class="dot"></span>لخبطة الامتحان والأفخاخ الشائعة (${item.traps.length})</h4>
+            <div class="poster-traps-grid">
+              ${item.traps.map(([h, b]) => `
+                <div class="poster-trap-item">
+                  <strong>⚠ ${esc(h)}</strong>
+                  <p>${esc(b)}</p>
+                </div>`).join('')}
+            </div>
+          </div>
+
+          ${sampleQs.length ? `
+          <div class="poster-block">
+            <h4 class="poster-block-title"><span class="dot"></span>نماذج من أهم الأسئلة المتكررة (من أصل ${totalMcq} كويز · ${totalEssay} مقالي)</h4>
+            <div class="poster-samples-grid">
+              ${sampleQs.map(q => {
+                const ansText = q.options
+                  ? `الإجابة: ${ARABIC_OPTS[q.ans]}) ${q.options[q.ans]} — ${q.exp}`
+                  : `نموذج الإجابة: ${q.answer}`;
+                return `
+                  <div class="poster-sample-q">
+                    <span class="poster-sample-tag">${esc(q.type)}</span>
+                    <strong>${esc(q.q)}</strong>
+                    <div class="poster-sample-ans">${esc(ansText)}</div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>` : ''}
+        </div>
+
+        <div class="poster-card-foot">
+          <span>أوائل أولى ثانوي الشامل · 2026 / 2027 · ${esc(item.title)}</span>
+          <span>بطاقة رقم <span class="ltr-num">${cardNumber} / ${totalCards}</span> · ${totalMcq} كويز · ${totalEssay} مقالي</span>
+        </div>
+      </article>`;
+  }
+
+  function buildCardTextSummary(item) {
+    const lines = [
+      `📌 ${item.code} · ${item.title}`,
+      `${item.subtitle}`,
+      `— ${item.badge}`,
+      ''
+    ];
+    if (item.category === 'overview') {
+      const s = item.exam_spec;
+      lines.push('📋 نظام الامتحانات:');
+      lines.push(`• المجموع: ${s.total_marks}`);
+      lines.push(`• التقييم: ${s.split}`);
+      lines.push(`• الورقة: ${s.paper_split}`);
+      lines.push(`• الزمن: ${s.duration}`);
+      lines.push('', '⭐ أبرز التعديلات:');
+      s.highlights.forEach((h, i) => lines.push(`${i + 1}. ${h}`));
+      lines.push('', '💡 قواعد ذهبية:');
+      item.golden_tips.forEach((t, i) => lines.push(`${i + 1}. ${t}`));
+    } else {
+      const s = item.exam_spec;
+      lines.push('📋 مواصفات الامتحان:');
+      lines.push(`• الدرجة/الحالة: ${s.paper_marks}`);
+      lines.push(`• الزمن: ${s.duration}`);
+      lines.push(`• الموضوعي: ${s.mcq}`);
+      lines.push(`• المقالي: ${s.essay}`);
+      lines.push(`• مفتاح الورقة: ${s.how_it_comes}`);
+      item.sections.forEach(sec => {
+        lines.push('', `📚 ${sec.heading}:`);
+        sec.items.forEach(([h, b]) => lines.push(`- ${h}: ${b}`));
+      });
+      lines.push('', '⚡ لخبطة الامتحان:');
+      item.traps.forEach(([h, b]) => lines.push(`⚠ ${h}: ${b}`));
+    }
+    lines.push('', 'المصدر: أوائل أولى ثانوي 2026/2027 — https://ahmedhanyaboamaar-ai.github.io/awael-sec1-2027/');
+    return lines.join('\n');
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => false);
+    }
+    return new Promise(resolve => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        resolve(ok);
+      } catch {
+        resolve(false);
+      }
+    });
+  }
+
+  function printSingleCard(id) {
+    const item = getCardById(id);
+    const container = document.getElementById('printCardContainer');
+    container.innerHTML = buildPosterCardHTML(item);
+    document.body.classList.add('printing-single-card');
+    const cleanup = () => {
+      document.body.classList.remove('printing-single-card');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    window.print();
+    setTimeout(cleanup, 1200);
   }
 
   function renderOverview() {
     const ov = DATA.overview;
     const spec = ov.exam_spec;
-    const src = imgUrl(ov.filename);
-    const label = `${ov.code} · ${ov.title}`;
 
     document.getElementById('overviewMount').innerHTML = `
       <article class="detail-panel">
         <div class="detail-head" style="background:${esc(ov.color)}">
           <div>
-            <div class="detail-head-meta">${esc(ov.badge)} · صورة رقم ${esc(ov.code)}</div>
+            <div class="detail-head-meta">${esc(ov.badge)} · بطاقة رقم ${esc(ov.code)}</div>
             <h2>${esc(ov.title)}</h2>
             <p>${esc(ov.subtitle)}</p>
           </div>
@@ -327,73 +591,172 @@
           </div>
 
           <div class="sec-card">
-            <h3>بوستر خريطة الامتحانات (00)</h3>
-            <div class="poster-preview">
-              <img src="${src}" alt="${esc(ov.title)}" loading="lazy" decoding="async" data-lightbox="${esc(src)}" data-title="${esc(label)}" data-file="${esc(ov.filename)}" />
+            <h3>بطاقة خريطة الامتحانات (00)</h3>
+            <div class="poster-toolbar">
+              <p class="poster-hint">بطاقة HTML تفاعلية واضحة يمكنك تكبيرها أو نسخها أو طباعتها كـ PDF.</p>
               <div class="poster-actions">
-                <button type="button" class="btn" data-lightbox="${esc(src)}" data-title="${esc(label)}" data-file="${esc(ov.filename)}">تكبير البوستر ↗</button>
-                <a class="btn btn-primary" href="${src}" download="${esc(ov.filename)}">تحميل خريطة الامتحانات</a>
+                <button type="button" class="btn" data-open-card="${esc(ov.id)}">عرض بملء الشاشة ↗</button>
+                <button type="button" class="btn" data-copy-card="${esc(ov.id)}">نسخ الملخص</button>
+                <button type="button" class="btn btn-primary" data-print-card="${esc(ov.id)}">طباعة / PDF</button>
               </div>
             </div>
+            ${buildPosterCardHTML(ov)}
           </div>
         </div>
       </article>`;
   }
 
   function renderGallery() {
-    const items = [
-      { title: '00 · خريطة الامتحانات 2027', file: DATA.overview.filename },
-      ...DATA.subjects.map(s => ({ title: `${s.code} · ${s.title}`, file: s.filename }))
-    ];
-    document.getElementById('galleryGrid').innerHTML = items.map(it => {
-      const src = imgUrl(it.file);
+    const allCards = getAllCards();
+    const filtered = allCards.filter(item => {
+      if (currentCardFilter === 'all') return true;
+      return item.category === currentCardFilter;
+    });
+
+    const grid = document.getElementById('galleryGrid');
+    if (!filtered.length) {
+      grid.innerHTML = `<div class="empty-state">لا توجد بطاقات في هذا القسم حالياً.</div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map(item => {
+      const isOverview = item.category === 'overview';
+      const styleVars = `--card-bg:${esc(item.color || '#0F4C5C')}; --card-accent:${esc(item.accent || '#C86D2D')};`;
+      const badgeShort = isOverview ? 'الدليل الشامل' : (item.category === 'graded' ? 'مضافة · 100 درجة' : 'غير مضافة');
+
+      const specsHTML = isOverview
+        ? `
+          <div class="sum-spec-chip"><small>المجموع الكلي</small><strong>600 درجة (6 مواد)</strong></div>
+          <div class="sum-spec-chip"><small>شكل الورقة</small><strong>50% موضوعي / 50% مقالي</strong></div>`
+        : `
+          <div class="sum-spec-chip"><small>الدرجة / الحالة</small><strong>${esc(item.exam_spec.paper_marks)}</strong></div>
+          <div class="sum-spec-chip"><small>زمن الامتحان</small><strong>${esc(item.exam_spec.duration)}</strong></div>`;
+
+      const outlineItems = isOverview
+        ? item.exam_spec.highlights.slice(0, 3)
+        : item.sections.flatMap(sec => sec.items.map(([h]) => h)).slice(0, 4);
+
+      const mcqCount = isOverview ? 0 : item.questions.filter(q => q.options).length;
+      const essayCount = isOverview ? 0 : item.questions.length - mcqCount;
+
+      const statsHTML = isOverview
+        ? `
+          <span class="sum-stat-pill">${item.graded_subjects.length} مواد مضافة</span>
+          <span class="sum-stat-pill">${item.ungraded_subjects.length} مسارات غير مضافة</span>
+          <span class="sum-stat-pill">${item.golden_tips.length} قواعد ذهبية</span>`
+        : `
+          <span class="sum-stat-pill">${item.sections.length} أقسام ملخص</span>
+          <span class="sum-stat-pill">${item.traps.length} لخبطة</span>
+          <span class="sum-stat-pill">${mcqCount} كويز · ${essayCount} مقالي</span>`;
+
+      const jumpAction = isOverview
+        ? `<button type="button" class="btn" data-nav="overview">الخريطة</button>`
+        : `<button type="button" class="btn" data-jump-subject="${esc(item.id)}">المادة</button>`;
+
       return `
-        <div class="gal-card">
-          <button type="button" class="gal-img-btn" data-lightbox="${esc(src)}" data-title="${esc(it.title)}" data-file="${esc(it.file)}" aria-label="تكبير ${esc(it.title)}">
-            <img src="${src}" alt="${esc(it.title)}" loading="lazy" decoding="async" />
+        <article class="sum-card" style="${styleVars}">
+          <button type="button" class="sum-card-head" data-open-card="${esc(item.id)}" aria-label="عرض بطاقة ${esc(item.title)}">
+            <div class="sum-card-top">
+              <span class="sum-card-code">${esc(item.code)}</span>
+              <span class="sum-card-badge">${esc(badgeShort)}</span>
+            </div>
+            <h3>${esc(item.title)}</h3>
+            <p>${esc(item.subtitle)}</p>
           </button>
-          <div class="gal-foot">
-            <span>${esc(it.title)}</span>
-            <div class="gal-links">
-              <button type="button" data-lightbox="${esc(src)}" data-title="${esc(it.title)}" data-file="${esc(it.file)}">تكبير ↗</button>
-              <a href="${src}" download="${esc(it.file)}" aria-label="تحميل ${esc(it.title)}">تحميل</a>
+          <div class="sum-card-body">
+            <div class="sum-card-specs">${specsHTML}</div>
+            <div class="sum-card-outline">
+              ${outlineItems.map(line => `<div class="sum-outline-item"><span class="sum-outline-dot"></span><span>${esc(line)}</span></div>`).join('')}
+            </div>
+            <div class="sum-card-stats">${statsHTML}</div>
+          </div>
+          <div class="sum-card-foot">
+            <button type="button" class="btn btn-primary" data-open-card="${esc(item.id)}">عرض البطاقة ↗</button>
+            <div class="sum-card-foot-links">
+              ${jumpAction}
+              <button type="button" class="btn" data-print-card="${esc(item.id)}" title="طباعة البطاقة أو حفظها PDF">طباعة</button>
             </div>
           </div>
-        </div>`;
+        </article>`;
     }).join('');
   }
 
-  const lightbox = document.getElementById('lightbox');
-  const lbImg = document.getElementById('lbImg');
-  const lbTitle = document.getElementById('lbTitle');
-  const lbDownload = document.getElementById('lbDownload');
+  const cardModal = document.getElementById('cardModal');
+  const cmTitle = document.getElementById('cmTitle');
+  const cmCounter = document.getElementById('cmCounter');
+  const cmBody = document.getElementById('cmBody');
+  const cmPrev = document.getElementById('cmPrev');
+  const cmNext = document.getElementById('cmNext');
 
-  function openLB(src, title, file) {
-    lbImg.src = src;
-    lbImg.alt = title || 'صورة مكبرة';
-    lbTitle.textContent = title || 'صورة الملخص';
-    lbDownload.href = src;
-    lbDownload.setAttribute('download', file || 'poster.jpg');
-    lightbox.classList.add('open');
-    document.body.style.overflow = 'hidden';
-    document.getElementById('lbClose').focus();
+  function renderModalCard() {
+    const allCards = getAllCards();
+    activeCardIndex = Math.max(0, Math.min(activeCardIndex, allCards.length - 1));
+    const item = allCards[activeCardIndex];
+    cmTitle.textContent = `${item.code} · ${item.title}`;
+    cmCounter.textContent = `${activeCardIndex + 1} / ${allCards.length}`;
+    cmBody.innerHTML = buildPosterCardHTML(item);
+    cmPrev.disabled = activeCardIndex === 0;
+    cmNext.disabled = activeCardIndex === allCards.length - 1;
+    cardModal.scrollTop = 0;
   }
 
-  function closeLB() {
-    lightbox.classList.remove('open');
+  function openCardModal(id) {
+    const allCards = getAllCards();
+    const idx = allCards.findIndex(c => c.id === id);
+    activeCardIndex = idx >= 0 ? idx : 0;
+    renderModalCard();
+    cardModal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    document.getElementById('cmClose').focus();
+  }
+
+  function closeCardModal() {
+    cardModal.classList.remove('open');
     document.body.style.overflow = '';
   }
 
-  document.getElementById('lbClose').addEventListener('click', closeLB);
-  lightbox.addEventListener('click', e => {
-    if (e.target === lightbox) closeLB();
+  document.getElementById('cmClose').addEventListener('click', closeCardModal);
+  cmPrev.addEventListener('click', () => {
+    if (activeCardIndex > 0) {
+      activeCardIndex--;
+      renderModalCard();
+    }
+  });
+  cmNext.addEventListener('click', () => {
+    const allCards = getAllCards();
+    if (activeCardIndex < allCards.length - 1) {
+      activeCardIndex++;
+      renderModalCard();
+    }
+  });
+  document.getElementById('cmCopy').addEventListener('click', async () => {
+    const item = getAllCards()[activeCardIndex];
+    const ok = await copyText(buildCardTextSummary(item));
+    showToast(ok ? 'تم نسخ ملخص البطاقة بنجاح ✓' : 'تعذّر النسخ، حاول يدوياً.');
+  });
+  document.getElementById('cmPrint').addEventListener('click', () => {
+    const item = getAllCards()[activeCardIndex];
+    printSingleCard(item.id);
+  });
+
+  cardModal.addEventListener('click', e => {
+    if (e.target === cardModal) closeCardModal();
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && lightbox.classList.contains('open')) closeLB();
+    if (!cardModal.classList.contains('open')) return;
+    if (e.key === 'Escape') closeCardModal();
+    if (e.key === 'ArrowRight' && activeCardIndex > 0) {
+      activeCardIndex--;
+      renderModalCard();
+    }
+    if (e.key === 'ArrowLeft' && activeCardIndex < getAllCards().length - 1) {
+      activeCardIndex++;
+      renderModalCard();
+    }
   });
 
   // Delegated click handler
-  document.addEventListener('click', e => {
+  document.addEventListener('click', async e => {
     const nav = e.target.closest('[data-nav]');
     if (nav) {
       e.preventDefault();
@@ -404,7 +767,7 @@
     const filterBtn = e.target.closest('[data-filter]');
     if (filterBtn) {
       currentFilter = filterBtn.dataset.filter;
-      document.querySelectorAll('.pill').forEach(p => {
+      document.querySelectorAll('[data-filter]').forEach(p => {
         const active = p === filterBtn;
         p.classList.toggle('active', active);
         p.setAttribute('aria-pressed', String(active));
@@ -413,9 +776,28 @@
       return;
     }
 
+    const cardFilterBtn = e.target.closest('[data-card-filter]');
+    if (cardFilterBtn) {
+      currentCardFilter = cardFilterBtn.dataset.cardFilter;
+      document.querySelectorAll('[data-card-filter]').forEach(p => {
+        const active = p === cardFilterBtn;
+        p.classList.toggle('active', active);
+        p.setAttribute('aria-pressed', String(active));
+      });
+      renderGallery();
+      return;
+    }
+
     const subBtn = e.target.closest('[data-subject]');
     if (subBtn) {
       selectSubject(subBtn.dataset.subject, true);
+      return;
+    }
+
+    const jumpBtn = e.target.closest('[data-jump-subject]');
+    if (jumpBtn) {
+      activeTab = 'summary';
+      selectSubject(jumpBtn.dataset.jumpSubject, true);
       return;
     }
 
@@ -446,9 +828,23 @@
       return;
     }
 
-    const lbEl = e.target.closest('[data-lightbox]');
-    if (lbEl) {
-      openLB(lbEl.dataset.lightbox, lbEl.dataset.title, lbEl.dataset.file);
+    const openCardBtn = e.target.closest('[data-open-card]');
+    if (openCardBtn) {
+      openCardModal(openCardBtn.dataset.openCard);
+      return;
+    }
+
+    const copyCardBtn = e.target.closest('[data-copy-card]');
+    if (copyCardBtn) {
+      const item = getCardById(copyCardBtn.dataset.copyCard);
+      const ok = await copyText(buildCardTextSummary(item));
+      showToast(ok ? 'تم نسخ ملخص البطاقة بنجاح ✓' : 'تعذّر النسخ، حاول يدوياً.');
+      return;
+    }
+
+    const printCardBtn = e.target.closest('[data-print-card]');
+    if (printCardBtn) {
+      printSingleCard(printCardBtn.dataset.printCard);
     }
   });
 
@@ -482,8 +878,10 @@
 
   function applyHash() {
     const h = decodeURIComponent(location.hash.replace(/^#/, ''));
-    if (h === 'gallery' || h === 'overview') {
-      showSection(h, false);
+    if (h === 'gallery' || h === 'cards') {
+      showSection('gallery', false);
+    } else if (h === 'overview') {
+      showSection('overview', false);
     } else if (h && DATA.subjects.some(s => s.id === h)) {
       selectedId = h;
       showSection('subjects', false);

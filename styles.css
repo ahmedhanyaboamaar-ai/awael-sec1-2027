@@ -802,144 +802,598 @@ table.clean tr:last-child td {
   color: #0E171C;
 }
 
-/* Posters Gallery */
-.poster-preview {
-  text-align: center;
-}
-.poster-hint {
-  margin-bottom: 12px;
-  color: var(--muted);
-  font-size: 13.5px;
-}
-.poster-preview img {
-  max-width: 100%;
-  max-height: 78vh;
-  width: auto;
-  height: auto;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  cursor: zoom-in;
-}
-.poster-actions {
-  margin-top: 14px;
+/* Summary Cards Gallery (replaces raster poster images) */
+.cards-controls {
   display: flex;
-  gap: 10px;
-  justify-content: center;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
 }
 
 .gallery-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 16px;
 }
-.gal-card {
+
+.sum-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 16px;
   overflow: hidden;
-  transition: .2s;
   display: flex;
   flex-direction: column;
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  box-shadow: 0 2px 10px rgba(15, 38, 48, 0.04);
 }
-.gal-card:hover {
-  transform: translateY(-2px);
+.sum-card:hover {
+  transform: translateY(-3px);
   box-shadow: var(--shadow);
   border-color: var(--primary);
 }
-.gal-img-btn {
+
+.sum-card-head {
+  background: linear-gradient(135deg, var(--card-bg, var(--primary)) 0%, color-mix(in srgb, var(--card-bg, var(--primary)) 82%, #000) 100%);
+  color: #fff;
+  padding: 16px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
   border: none;
-  background: none;
-  padding: 0;
-  cursor: zoom-in;
-  display: block;
+  text-align: right;
+  font-family: inherit;
   width: 100%;
+  position: relative;
 }
-.gal-card img {
-  width: 100%;
-  aspect-ratio: 3/4;
-  object-fit: cover;
-  object-position: top;
-  display: block;
-  background: var(--surface-alt);
-}
-.gal-foot {
-  padding: 10px 12px;
-  font-size: 13px;
-  font-weight: 700;
+.sum-card-top {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+.sum-card-code {
+  min-width: 42px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #fff;
+  font-family: 'Cairo', sans-serif;
+  font-size: 13.5px;
+  font-weight: 800;
+  display: inline-grid;
+  place-items: center;
+}
+.sum-card-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  line-height: 1.4;
+}
+.sum-card-head h3 {
+  font-family: 'Cairo', sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #fff;
+}
+.sum-card-head p {
+  font-size: 12px;
+  opacity: 0.9;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sum-card-body {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  flex: 1;
+}
+.sum-card-specs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
-.gal-links {
+.sum-spec-chip {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 7px 10px;
+}
+.sum-spec-chip small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.sum-spec-chip strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.sum-card-outline {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+}
+.sum-outline-item {
+  font-size: 12.2px;
+  color: var(--ink);
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  line-height: 1.45;
+}
+.sum-outline-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--card-accent, var(--accent));
+  flex-shrink: 0;
+  transform: translateY(-1px);
+}
+
+.sum-card-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+.sum-stat-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+
+.sum-card-foot {
+  padding: 10px 14px;
+  background: var(--surface-alt);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sum-card-foot .btn {
+  padding: 6px 11px;
+  font-size: 12px;
+}
+.sum-card-foot-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Full HTML/CSS Infographic Poster Card */
+.poster-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.poster-hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+.poster-actions {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.poster-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  text-align: right;
+}
+.poster-card-head {
+  background: linear-gradient(135deg, var(--card-bg, var(--primary)) 0%, color-mix(in srgb, var(--card-bg, var(--primary)) 78%, #071318) 100%);
+  color: #fff;
+  padding: 24px 26px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.poster-card-head-main {
+  flex: 1;
+  min-width: 240px;
+}
+.poster-card-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.poster-pill {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 11px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+.poster-pill.highlight {
+  background: var(--card-accent, var(--accent));
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.poster-card-head h3 {
+  font-family: 'Cairo', sans-serif;
+  font-size: clamp(22px, 2.8vw, 30px);
+  font-weight: 800;
+  line-height: 1.25;
+  color: #fff;
+  margin-bottom: 6px;
+}
+.poster-card-head p {
+  font-size: 14px;
+  opacity: 0.92;
+  line-height: 1.6;
+}
+.poster-card-num {
+  min-width: 68px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  text-align: center;
   flex-shrink: 0;
 }
-.gal-links a,
-.gal-links button {
-  background: none;
-  border: none;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--primary);
-  cursor: pointer;
-  text-decoration: none;
+.poster-card-num strong {
+  display: block;
+  font-family: 'Cairo', sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.poster-card-num small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.88;
+  margin-top: 2px;
 }
 
+.poster-card-body {
+  padding: 20px 24px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
 
-/* Lightbox */
-.lightbox {
+.poster-block {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+.poster-block-title {
+  font-family: 'Cairo', sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--primary);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.poster-block-title .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--card-accent, var(--accent));
+  flex-shrink: 0;
+}
+
+.poster-metrics-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.poster-metric-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 10px 13px;
+}
+.poster-metric-box small {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.poster-metric-box strong {
+  font-size: 13px;
+  color: var(--ink);
+  line-height: 1.5;
+}
+.poster-metric-box .bidi-paren {
+  white-space: nowrap;
+}
+
+.poster-how {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-right: 4px solid var(--card-accent, var(--primary));
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+
+.poster-sec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+.poster-lesson-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 12px 14px;
+}
+.poster-lesson-box h4 {
+  font-size: 13.8px;
+  font-weight: 800;
+  color: var(--primary);
+  margin-bottom: 5px;
+  line-height: 1.4;
+}
+.poster-lesson-box p {
+  font-size: 12.8px;
+  color: var(--ink);
+  opacity: 0.9;
+  line-height: 1.65;
+}
+
+.poster-traps-block {
+  background: var(--accent-light);
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+}
+.poster-traps-block .poster-block-title {
+  color: var(--accent);
+  border-bottom-color: color-mix(in srgb, var(--accent) 22%, var(--border));
+}
+.poster-traps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 9px;
+}
+.poster-trap-item {
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  border-right: 4px solid var(--accent);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.poster-trap-item strong {
+  display: block;
+  font-size: 13px;
+  color: var(--accent);
+  margin-bottom: 3px;
+}
+.poster-trap-item p {
+  font-size: 12.4px;
+  color: var(--ink);
+  line-height: 1.55;
+}
+
+.poster-samples-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+.poster-sample-q {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.poster-sample-tag {
+  align-self: flex-start;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--primary-light);
+  color: var(--primary);
+}
+.poster-sample-q strong {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.poster-sample-ans {
+  margin-top: auto;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--ok-bg);
+  border-right: 3px solid var(--ok);
+  font-size: 12.2px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.poster-card-foot {
+  background: var(--surface-alt);
+  border-top: 1px solid var(--border);
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* Overview tables inside poster card */
+.poster-card table.clean {
+  font-size: 12.6px;
+  min-width: 460px;
+}
+.poster-card table.clean th,
+.poster-card table.clean td {
+  padding: 8px 10px;
+}
+
+/* Full-screen Card Modal (replaces image lightbox) */
+.card-modal {
   position: fixed;
   inset: 0;
-  background: rgba(10, 16, 20, 0.92);
+  background: rgba(10, 16, 20, 0.88);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   z-index: 100;
   display: none;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
   overflow-y: auto;
-  padding: 20px;
-  gap: 12px;
+  padding: 18px 14px 36px;
+  gap: 14px;
 }
-.lightbox.open {
+.card-modal.open {
   display: flex;
 }
-.lb-toolbar {
-  width: min(1100px, 95vw);
+.cm-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  width: min(1040px, 100%);
+  background: rgba(16, 25, 31, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  padding: 10px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
   color: #fff;
-  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
-.lb-toolbar-actions {
+.cm-title-wrap {
   display: flex;
-  gap: 8px;
   align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 14px;
 }
-.lb-close {
+.cm-counter {
+  font-size: 12px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+.cm-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.cm-actions .btn {
+  padding: 6px 11px;
+  font-size: 12.2px;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.cm-actions .btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: #fff;
+}
+.cm-actions .btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+.cm-actions .btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.cm-close {
   background: #fff;
   color: #111;
   border: none;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 800;
   cursor: pointer;
   display: grid;
   place-items: center;
+  flex-shrink: 0;
 }
-.lightbox img {
-  max-width: min(1100px, 95vw);
-  height: auto;
-  border-radius: 10px;
-  background: #fff;
+.cm-body {
+  width: min(1040px, 100%);
+}
+
+/* Toast notification */
+.toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--ink);
+  color: var(--surface);
+  padding: 9px 18px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .22s ease, transform .22s ease;
+  z-index: 200;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+#printCardContainer {
+  display: none;
 }
 
 footer {
@@ -968,16 +1422,36 @@ footer {
   .trap-card {
     flex-direction: column;
   }
+  .poster-card-head {
+    padding: 18px 18px;
+  }
+  .poster-card-body {
+    padding: 14px 14px 16px;
+  }
+  .poster-card-foot {
+    padding: 10px 14px;
+  }
+  .gallery-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
   header.topbar,
   .controls,
+  .cards-controls,
   .tab-bar,
   .progress-bar-wrap,
   .hero-art-actions,
+  .poster-toolbar,
+  .sum-card-foot,
+  .toast,
   footer,
-  .lightbox {
+  .card-modal {
     display: none !important;
   }
   body {
@@ -985,8 +1459,26 @@ footer {
     color: #000;
   }
   .detail-panel,
-  .hero {
+  .hero,
+  .poster-card {
     box-shadow: none;
     border: 1px solid #ddd;
   }
+  .poster-card-body,
+  .poster-block,
+  .poster-lesson-box,
+  .poster-trap-item,
+  .poster-sample-q {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  body.printing-single-card > main {
+    display: none !important;
+  }
+  body.printing-single-card #printCardContainer {
+    display: block !important;
+    width: 100%;
+    padding: 0;
+  }
 }
+
