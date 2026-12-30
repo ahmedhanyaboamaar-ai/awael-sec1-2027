@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ahmedhanyaboamaar-ai.github.io/awael-sec1-2027/sitemap.xml
