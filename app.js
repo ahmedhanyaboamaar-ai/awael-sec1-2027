@@ -43,6 +43,8 @@
   let currentSection = 'subjects';
   let selectedId = DATA.subjects[0].id;
   let activeTab = 'exam';
+  let flashcardIndex = 0;
+  let flashcardRevealed = false;
   let quizAnswers = storage.get('sec1_quiz', {});
   let masteredTraps = storage.get('sec1_traps', {});
   let resetArmed = false;
@@ -81,13 +83,14 @@
 
   function showSection(name, updateHash = true) {
     currentSection = name;
-    ['subjects', 'overview', 'gallery'].forEach(k => {
+    ['subjects', 'overview', 'gallery', 'flashcards'].forEach(k => {
       document.getElementById('view-' + k).style.display = (k === name) ? 'block' : 'none';
       const navBtn = document.getElementById('nav-' + k);
       if (navBtn) navBtn.classList.toggle('active-nav', k === name);
     });
     if (name === 'gallery') renderGallery();
     if (name === 'overview') renderOverview();
+    if (name === 'flashcards') renderFlashcards();
     if (updateHash) {
       const targetHash = name === 'subjects' ? `#${selectedId}` : `#${name}`;
       if (location.hash !== targetHash) history.replaceState(null, '', targetHash);
@@ -363,6 +366,104 @@
     }).join('');
   }
 
+  function getFlashcards() {
+    const cards = [];
+    const overview = DATA.overview;
+    overview.exam_spec.highlights.forEach((text, i) => {
+      cards.push({
+        subject: 'overview',
+        category: 'overview',
+        title: overview.title,
+        filename: overview.filename,
+        question: `ما أبرز ملاحظة امتحانية رقم ${i + 1}؟`,
+        answer: text
+      });
+    });
+    overview.golden_tips.forEach((text, i) => {
+      cards.push({
+        subject: 'overview',
+        category: 'overview',
+        title: overview.title,
+        filename: overview.filename,
+        question: `ما النصيحة الذهبية رقم ${i + 1} قبل الامتحان أو أثناءه؟`,
+        answer: text
+      });
+    });
+
+    DATA.subjects.forEach(subject => {
+      subject.sections.forEach(section => {
+        section.items.forEach(([heading, content]) => {
+          cards.push({
+            subject: subject.id,
+            category: subject.category,
+            title: subject.title,
+            filename: subject.filename,
+            question: `في ${section.heading}، ما أهم ما يجب معرفته عن «${heading}»؟`,
+            answer: content
+          });
+        });
+      });
+      subject.traps.forEach(([heading, content]) => {
+        cards.push({
+          subject: subject.id,
+          category: subject.category,
+          title: subject.title,
+          filename: subject.filename,
+          question: `ما اللخبطة الشائعة في «${heading}»؟`,
+          answer: content
+        });
+      });
+      subject.questions.forEach(question => {
+        const answer = question.options
+          ? `الإجابة الصحيحة: ${question.options[question.ans]}. ${question.exp}`
+          : question.answer;
+        cards.push({
+          subject: subject.id,
+          category: subject.category,
+          title: subject.title,
+          filename: subject.filename,
+          question: question.q,
+          answer
+        });
+      });
+    });
+    return cards;
+  }
+
+  function renderFlashcards() {
+    const filter = document.getElementById('flashcardSubjectSelect').value;
+    const cards = getFlashcards().filter(card => {
+      if (filter === 'all' || filter === 'overview') return filter === 'all' || card.category === 'overview';
+      return card.category === filter;
+    });
+    const mount = document.getElementById('flashcardsMount');
+    if (!cards.length) {
+      mount.innerHTML = '<div class="empty-state">مفيش بطاقات للمادة دي حالياً.</div>';
+      return;
+    }
+
+    flashcardIndex = Math.min(flashcardIndex, cards.length - 1);
+    const card = cards[flashcardIndex];
+    const src = imgUrl(card.filename);
+    mount.innerHTML = `
+      <article class="flashcard ${flashcardRevealed ? 'revealed' : ''}">
+        <div class="flashcard-source">
+          <img src="${src}" alt="صورة ملخص ${esc(card.title)}" loading="lazy" decoding="async" data-lightbox="${esc(src)}" data-title="${esc(card.title)}" data-file="${esc(card.filename)}" />
+          <span>${esc(card.title)}</span>
+          <span class="flashcard-count">${flashcardIndex + 1} / ${cards.length}</span>
+        </div>
+        <div class="flashcard-content">
+          <span class="flashcard-label">${flashcardRevealed ? 'الإجابة' : 'السؤال'}</span>
+          <p>${esc(flashcardRevealed ? card.answer : card.question)}</p>
+          <button type="button" class="btn btn-primary" data-flashcard-reveal>${flashcardRevealed ? 'إخفاء الإجابة' : 'إظهار الإجابة'}</button>
+        </div>
+      </article>
+      <div class="flashcard-navigation">
+        <button type="button" class="btn" data-flashcard-step="-1" ${flashcardIndex === 0 ? 'disabled' : ''}>السابق</button>
+        <button type="button" class="btn" data-flashcard-step="1" ${flashcardIndex === cards.length - 1 ? 'disabled' : ''}>التالي</button>
+      </div>`;
+  }
+
   const lightbox = document.getElementById('lightbox');
   const lbImg = document.getElementById('lbImg');
   const lbTitle = document.getElementById('lbTitle');
@@ -426,6 +527,21 @@
       return;
     }
 
+    const revealBtn = e.target.closest('[data-flashcard-reveal]');
+    if (revealBtn) {
+      flashcardRevealed = !flashcardRevealed;
+      renderFlashcards();
+      return;
+    }
+
+    const flashcardStep = e.target.closest('[data-flashcard-step]');
+    if (flashcardStep) {
+      flashcardIndex += Number(flashcardStep.dataset.flashcardStep);
+      flashcardRevealed = false;
+      renderFlashcards();
+      return;
+    }
+
     const trapBtn = e.target.closest('[data-trap]');
     if (trapBtn) {
       const key = trapBtn.dataset.trap;
@@ -453,6 +569,11 @@
   });
 
   document.getElementById('searchInput').addEventListener('input', renderCards);
+  document.getElementById('flashcardSubjectSelect').addEventListener('change', () => {
+    flashcardIndex = 0;
+    flashcardRevealed = false;
+    renderFlashcards();
+  });
 
   const resetBtn = document.getElementById('resetBtn');
   resetBtn.addEventListener('click', () => {
@@ -482,7 +603,7 @@
 
   function applyHash() {
     const h = decodeURIComponent(location.hash.replace(/^#/, ''));
-    if (h === 'gallery' || h === 'overview') {
+    if (h === 'gallery' || h === 'overview' || h === 'flashcards') {
       showSection(h, false);
     } else if (h && DATA.subjects.some(s => s.id === h)) {
       selectedId = h;

@@ -59,6 +59,7 @@
         <button class="btn active-nav" id="nav-subjects" type="button" data-nav="subjects">المواد (11)</button>
         <button class="btn" id="nav-overview" type="button" data-nav="overview">خريطة الامتحانات</button>
         <button class="btn" id="nav-gallery" type="button" data-nav="gallery">معرض الصور (12)</button>
+        <button class="btn" id="nav-flashcards" type="button" data-nav="flashcards">بطاقات المراجعة</button>
         <button class="btn" id="printBtn" type="button">طباعة / PDF</button>
         <button class="btn btn-primary" id="themeBtn" type="button" aria-pressed="false">الوضع الداكن</button>
       </nav>
@@ -130,6 +131,29 @@
         </div>
         <div class="detail-body">
           <div class="gallery-grid" id="galleryGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-flashcards" style="display:none; margin-bottom:28px;" aria-label="بطاقات المراجعة">
+      <div class="detail-panel">
+        <div class="detail-head" style="background:var(--primary);">
+          <div>
+            <h2>بطاقات المراجعة</h2>
+            <p>راجع سؤالاً في كل مرة، واضغط لإظهار الإجابة.</p>
+          </div>
+        </div>
+        <div class="detail-body">
+          <div class="flashcard-controls">
+            <label for="flashcardSubjectSelect">اختار المادة</label>
+            <select id="flashcardSubjectSelect">
+              <option value="all">كل المواد والصور</option>
+              <option value="overview">خريطة الامتحانات</option>
+              <option value="graded">المواد المضافة للمجموع</option>
+              <option value="ungraded">المواد غير المضافة</option>
+            </select>
+          </div>
+          <div id="flashcardsMount" aria-live="polite"></div>
         </div>
       </div>
     </section>
