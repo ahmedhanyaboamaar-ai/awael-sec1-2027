@@ -1138,6 +1138,7 @@ table.clean tr:last-child td {
   font-size: 13px;
   color: var(--ink);
   line-height: 1.5;
+  overflow-wrap: break-word;
 }
 .poster-metric-box .bidi-paren {
   white-space: nowrap;

@@ -285,7 +285,7 @@
   function fmtMetric(text) {
     return esc(text)
       .replace(/(\d+%)/g, '<span class="ltr-num">$1</span>')
-      .replace(/\(([^)]+)\)/g, '<span class="bidi-paren">($1)</span>');
+      .replace(/\(([^()]{1,24})\)/g, '<span class="bidi-paren">($1)</span>');
   }
 
   function buildPosterCardHTML(item) {
