@@ -134,6 +134,8 @@
     grid.innerHTML = filtered.map(s => {
       const catTxt = s.category === 'graded' ? 'مضافة للمجموع' : 'غير مضافة';
       const sel = s.id === selectedId ? 'selected' : '';
+      const mcqCount = s.questions.filter(x => x.options).length;
+      const essayCount = s.questions.length - mcqCount;
       return `
         <button type="button" class="sub-card ${sel}" data-subject="${esc(s.id)}" aria-pressed="${s.id === selectedId}">
           <div class="sub-top">
@@ -144,7 +146,7 @@
           <p>${esc(s.subtitle)}</p>
           <div class="sub-foot">
             <span>${s.traps.length} لخبطة</span>
-            <span>${s.questions.length} أسئلة متوقعة</span>
+            <span>${mcqCount} كويز · ${essayCount} مقالي</span>
           </div>
         </button>`;
     }).join('');
@@ -204,9 +206,14 @@
           </div>`;
       }).join('');
     } else if (activeTab === 'quiz') {
+      let mcqIdx = 0;
+      let essayIdx = 0;
+      const mcqTotal = s.questions.filter(x => x.options).length;
+      const essayTotal = s.questions.length - mcqTotal;
       body = s.questions.map((q, qi) => {
         const k = s.id + '_' + qi;
         if (q.options) {
+          mcqIdx++;
           const chosen = quizAnswers[k];
           const opts = q.options.map((o, oi) => {
             let cls = '';
@@ -219,9 +226,10 @@
           const fb = chosen !== undefined
             ? `<div class="exp-box"><strong>${chosen === q.ans ? 'إجابة صحيحة! أحسنت 👏' : 'حاول تنتبه المرة الجاية:'}</strong> ${esc(q.exp)}</div>`
             : '';
-          return `<div class="quiz-card"><span class="q-type">${esc(q.type)}</span><div class="q-title">${esc(q.q)}</div><div class="opts-grid">${opts}</div>${fb}</div>`;
+          return `<div class="quiz-card"><span class="q-type">${esc(q.type)} · <span class="ltr-num">${mcqIdx} / ${mcqTotal}</span></span><div class="q-title">${esc(q.q)}</div><div class="opts-grid">${opts}</div>${fb}</div>`;
         }
-        return `<div class="quiz-card"><span class="q-type">${esc(q.type)}</span><div class="q-title">${esc(q.q)}</div><details><summary class="btn" style="display:inline-flex; margin-top:4px;">عرض نموذج الإجابة</summary><div class="exp-box">${esc(q.answer)}</div></details></div>`;
+        essayIdx++;
+        return `<div class="quiz-card"><span class="q-type">${esc(q.type)} · <span class="ltr-num">${essayIdx} / ${essayTotal}</span></span><div class="q-title">${esc(q.q)}</div><details><summary class="btn" style="display:inline-flex; margin-top:4px;">عرض نموذج الإجابة</summary><div class="exp-box">${esc(q.answer)}</div></details></div>`;
       }).join('');
     } else if (activeTab === 'poster') {
       const src = imgUrl(s.filename);
@@ -250,7 +258,7 @@
           <button type="button" role="tab" aria-selected="${activeTab === 'exam'}" class="tab-btn ${activeTab === 'exam' ? 'active' : ''}" data-tab="exam">📋 هيجي الامتحان إزاي؟</button>
           <button type="button" role="tab" aria-selected="${activeTab === 'summary'}" class="tab-btn ${activeTab === 'summary' ? 'active' : ''}" data-tab="summary">📚 الملخص الدقيق</button>
           <button type="button" role="tab" aria-selected="${activeTab === 'traps'}" class="tab-btn ${activeTab === 'traps' ? 'active' : ''}" data-tab="traps">⚡ لخبطة الامتحان (${s.traps.length})</button>
-          <button type="button" role="tab" aria-selected="${activeTab === 'quiz'}" class="tab-btn ${activeTab === 'quiz' ? 'active' : ''}" data-tab="quiz">🎯 اختبر نفسك (${s.questions.length})</button>
+          <button type="button" role="tab" aria-selected="${activeTab === 'quiz'}" class="tab-btn ${activeTab === 'quiz' ? 'active' : ''}" data-tab="quiz">🎯 اختبر نفسك (${s.questions.filter(x => x.options).length} كويز · ${s.questions.filter(x => !x.options).length} مقالي)</button>
           <button type="button" role="tab" aria-selected="${activeTab === 'poster'}" class="tab-btn ${activeTab === 'poster' ? 'active' : ''}" data-tab="poster">🖼️ صورة الملخص</button>
         </div>
         <div class="detail-body">${body}</div>
