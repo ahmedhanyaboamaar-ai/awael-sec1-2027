@@ -81,11 +81,12 @@
 
   function showSection(name, updateHash = true) {
     currentSection = name;
-    ['subjects', 'overview'].forEach(k => {
+    ['subjects', 'overview', 'gallery'].forEach(k => {
       document.getElementById('view-' + k).style.display = (k === name) ? 'block' : 'none';
       const navBtn = document.getElementById('nav-' + k);
       if (navBtn) navBtn.classList.toggle('active-nav', k === name);
     });
+    if (name === 'gallery') renderGallery();
     if (name === 'overview') renderOverview();
     if (updateHash) {
       const targetHash = name === 'subjects' ? `#${selectedId}` : `#${name}`;
@@ -230,6 +231,18 @@
         essayIdx++;
         return `<div class="quiz-card"><span class="q-type">${esc(q.type)} · <span class="ltr-num">${essayIdx} / ${essayTotal}</span></span><div class="q-title">${esc(q.q)}</div><details><summary class="btn" style="display:inline-flex; margin-top:4px;">عرض نموذج الإجابة</summary><div class="exp-box">${esc(q.answer)}</div></details></div>`;
       }).join('');
+    } else if (activeTab === 'poster') {
+      const src = imgUrl(s.filename);
+      const label = `${s.code} · ${s.title}`;
+      body = `
+        <div class="poster-preview">
+          <p class="poster-hint">اضغط على الصورة للتكبير الكامل أو اضغط زر التحميل لحفظها.</p>
+          <img src="${src}" alt="بوستر ملخص ${esc(s.title)}" loading="lazy" decoding="async" data-lightbox="${esc(src)}" data-title="${esc(label)}" data-file="${esc(s.filename)}" />
+          <div class="poster-actions">
+            <button type="button" class="btn" data-lightbox="${esc(src)}" data-title="${esc(label)}" data-file="${esc(s.filename)}">تكبير الصورة ↗</button>
+            <a class="btn btn-primary" href="${src}" download="${esc(s.filename)}">تحميل صورة الملخص</a>
+          </div>
+        </div>`;
     }
 
     document.getElementById('detailMount').innerHTML = `
@@ -246,6 +259,7 @@
           <button type="button" role="tab" aria-selected="${activeTab === 'summary'}" class="tab-btn ${activeTab === 'summary' ? 'active' : ''}" data-tab="summary">📚 الملخص الدقيق</button>
           <button type="button" role="tab" aria-selected="${activeTab === 'traps'}" class="tab-btn ${activeTab === 'traps' ? 'active' : ''}" data-tab="traps">⚡ لخبطة الامتحان (${s.traps.length})</button>
           <button type="button" role="tab" aria-selected="${activeTab === 'quiz'}" class="tab-btn ${activeTab === 'quiz' ? 'active' : ''}" data-tab="quiz">🎯 اختبر نفسك (${s.questions.filter(x => x.options).length} كويز · ${s.questions.filter(x => !x.options).length} مقالي)</button>
+          <button type="button" role="tab" aria-selected="${activeTab === 'poster'}" class="tab-btn ${activeTab === 'poster' ? 'active' : ''}" data-tab="poster">🖼️ صورة الملخص</button>
         </div>
         <div class="detail-body">${body}</div>
       </article>`;
@@ -254,6 +268,8 @@
   function renderOverview() {
     const ov = DATA.overview;
     const spec = ov.exam_spec;
+    const src = imgUrl(ov.filename);
+    const label = `${ov.code} · ${ov.title}`;
 
     document.getElementById('overviewMount').innerHTML = `
       <article class="detail-panel">
@@ -310,9 +326,71 @@
             </div>
           </div>
 
+          <div class="sec-card">
+            <h3>بوستر خريطة الامتحانات (00)</h3>
+            <div class="poster-preview">
+              <img src="${src}" alt="${esc(ov.title)}" loading="lazy" decoding="async" data-lightbox="${esc(src)}" data-title="${esc(label)}" data-file="${esc(ov.filename)}" />
+              <div class="poster-actions">
+                <button type="button" class="btn" data-lightbox="${esc(src)}" data-title="${esc(label)}" data-file="${esc(ov.filename)}">تكبير البوستر ↗</button>
+                <a class="btn btn-primary" href="${src}" download="${esc(ov.filename)}">تحميل خريطة الامتحانات</a>
+              </div>
+            </div>
+          </div>
         </div>
       </article>`;
   }
+
+  function renderGallery() {
+    const items = [
+      { title: '00 · خريطة الامتحانات 2027', file: DATA.overview.filename },
+      ...DATA.subjects.map(s => ({ title: `${s.code} · ${s.title}`, file: s.filename }))
+    ];
+    document.getElementById('galleryGrid').innerHTML = items.map(it => {
+      const src = imgUrl(it.file);
+      return `
+        <div class="gal-card">
+          <button type="button" class="gal-img-btn" data-lightbox="${esc(src)}" data-title="${esc(it.title)}" data-file="${esc(it.file)}" aria-label="تكبير ${esc(it.title)}">
+            <img src="${src}" alt="${esc(it.title)}" loading="lazy" decoding="async" />
+          </button>
+          <div class="gal-foot">
+            <span>${esc(it.title)}</span>
+            <div class="gal-links">
+              <button type="button" data-lightbox="${esc(src)}" data-title="${esc(it.title)}" data-file="${esc(it.file)}">تكبير ↗</button>
+              <a href="${src}" download="${esc(it.file)}" aria-label="تحميل ${esc(it.title)}">تحميل</a>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  const lightbox = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lbImg');
+  const lbTitle = document.getElementById('lbTitle');
+  const lbDownload = document.getElementById('lbDownload');
+
+  function openLB(src, title, file) {
+    lbImg.src = src;
+    lbImg.alt = title || 'صورة مكبرة';
+    lbTitle.textContent = title || 'صورة الملخص';
+    lbDownload.href = src;
+    lbDownload.setAttribute('download', file || 'poster.jpg');
+    lightbox.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    document.getElementById('lbClose').focus();
+  }
+
+  function closeLB() {
+    lightbox.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('lbClose').addEventListener('click', closeLB);
+  lightbox.addEventListener('click', e => {
+    if (e.target === lightbox) closeLB();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && lightbox.classList.contains('open')) closeLB();
+  });
 
   // Delegated click handler
   document.addEventListener('click', e => {
@@ -368,6 +446,10 @@
       return;
     }
 
+    const lbEl = e.target.closest('[data-lightbox]');
+    if (lbEl) {
+      openLB(lbEl.dataset.lightbox, lbEl.dataset.title, lbEl.dataset.file);
+    }
   });
 
   document.getElementById('searchInput').addEventListener('input', renderCards);
@@ -400,7 +482,7 @@
 
   function applyHash() {
     const h = decodeURIComponent(location.hash.replace(/^#/, ''));
-    if (h === 'overview') {
+    if (h === 'gallery' || h === 'overview') {
       showSection(h, false);
     } else if (h && DATA.subjects.some(s => s.id === h)) {
       selectedId = h;
