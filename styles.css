@@ -890,79 +890,6 @@ table.clean tr:last-child td {
   text-decoration: none;
 }
 
-.flashcard-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-  color: var(--muted);
-  font-weight: 700;
-}
-.flashcard-controls select {
-  max-width: 100%;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-}
-.flashcard {
-  min-height: 300px;
-  display: grid;
-  grid-template-columns: minmax(140px, 190px) 1fr;
-  gap: 22px;
-  padding: 22px;
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-}
-.flashcard-source {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-weight: 700;
-}
-.flashcard-source img {
-  width: 100%;
-  max-height: 220px;
-  object-fit: cover;
-  object-position: top;
-  border-radius: 10px;
-  cursor: zoom-in;
-}
-.flashcard-count {
-  color: var(--muted);
-  font-size: 13px;
-}
-.flashcard-content {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 14px;
-}
-.flashcard-label {
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: 800;
-}
-.flashcard-content p {
-  font-size: clamp(17px, 2.2vw, 22px);
-  font-weight: 700;
-  line-height: 1.8;
-  white-space: pre-line;
-}
-.flashcard-navigation {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 14px;
-}
-.flashcard-navigation button:disabled {
-  opacity: .45;
-  cursor: not-allowed;
-}
 
 /* Lightbox */
 .lightbox {
@@ -1038,20 +965,6 @@ footer {
   .detail-body {
     padding: 16px;
   }
-  .flashcard {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-  .flashcard-source {
-    display: grid;
-    grid-template-columns: 56px 1fr auto;
-    align-items: center;
-  }
-  .flashcard-source img {
-    width: 56px;
-    height: 72px;
-    grid-row: span 2;
-  }
   .trap-card {
     flex-direction: column;
   }
@@ -1061,8 +974,6 @@ footer {
   header.topbar,
   .controls,
   .tab-bar,
-  .flashcard-controls,
-  .flashcard-navigation,
   .progress-bar-wrap,
   .hero-art-actions,
   footer,
